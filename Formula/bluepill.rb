@@ -1,15 +1,15 @@
 class Bluepill < Formula
   desc "Headless zero-Electron macOS iMessage, SMS & RCS relay daemon + Cloud Relay + Web UI for BluePill"
   homepage "https://bluepill.app"
-  url "https://github.com/nertwork/bluepill/archive/refs/tags/v1.2.18.tar.gz"
-  sha256 "bfbdb9c87f34fdc29f9d19272a05ef1730a2f36a96002ba62016a1236f8a4605"
-  version "1.2.18"
+  url "https://github.com/nertwork/bluepill/archive/refs/tags/v1.2.19.tar.gz"
+  sha256 "9f446f6c2283653ddbc3a5cf60fbc3afab2fd421d6cdfd2f637594b5de568357"
+  version "1.2.19"
   license "MIT"
   head "https://github.com/nertwork/bluepill.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/nertwork/bluepill/releases/download/v1.2.18"
-    sha256 cellar: :any_skip_relocation, all: "f5e1f761544bac3790ee81f621e6f88545d020d39591b4dc247772572b7c2ba8"
+    root_url "https://github.com/nertwork/bluepill/releases/download/v1.2.19"
+    sha256 cellar: :any_skip_relocation, all: "912f68ffa2402415054a9e68b69e1a65be5acfe2e6f89901d5a75c86747d311e"
   end
 
   def install
@@ -67,7 +67,7 @@ class Bluepill < Formula
   end
 
   test do
-    assert_match "bluepill-server 1.2.18", shell_output("#{bin}/bluepill-server --version")
+    assert_match "bluepill-server 1.2.19", shell_output("#{bin}/bluepill-server --version")
     help_out = shell_output("#{bin}/bluepill-server --help")
     if help_out.include?("preflight")
       assert_match "\"status\":", shell_output("#{bin}/bluepill-server preflight --no-fix")

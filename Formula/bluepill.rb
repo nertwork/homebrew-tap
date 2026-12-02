@@ -1,20 +1,38 @@
 class Bluepill < Formula
   desc "Headless zero-Electron macOS iMessage, SMS & RCS relay daemon + Cloud Relay + Web UI for BluePill"
   homepage "https://bluepill.app"
-  url "https://github.com/nertwork/bluepill/archive/refs/tags/v1.2.19.tar.gz"
-  sha256 "9f446f6c2283653ddbc3a5cf60fbc3afab2fd421d6cdfd2f637594b5de568357"
-  version "1.2.19"
+  url "https://github.com/nertwork/bluepill/archive/refs/tags/v1.2.20.tar.gz"
+  sha256 "7809d3fe2a867f72e4556fafae936a9720487d09d029024b7ffd6754e3962862"
+  version "1.2.20"
   license "MIT"
   head "https://github.com/nertwork/bluepill.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/nertwork/bluepill/releases/download/v1.2.19"
-    sha256 cellar: :any_skip_relocation, all: "912f68ffa2402415054a9e68b69e1a65be5acfe2e6f89901d5a75c86747d311e"
+    root_url "https://github.com/nertwork/bluepill/releases/download/v1.2.20"
+    sha256 cellar: :any_skip_relocation, all: "dce13fe7219e08c52e9bb35284fd6baf6046fd06c3a1a7ff1f654964ffeed29d"
   end
 
   def install
     bin.install "server/bluepill_server.py" => "bluepill-server"
     bin.install_symlink "bluepill-server" => "imsgd"
+    if OS.mac? && File.exist?("server/macos/BluePillPhotoHelper.m")
+      helper_app = libexec/"BluePillPhotoHelper.app"
+      (helper_app/"Contents/MacOS").mkpath
+      cp "server/macos/BluePillPhotoHelper-Info.plist", helper_app/"Contents/Info.plist"
+      system "/usr/bin/clang",
+             "-arch", "x86_64", "-arch", "arm64",
+             "-mmacosx-version-min=13.0",
+             "-fobjc-arc",
+             "-Wall", "-Wextra", "-Werror",
+             "-framework", "Foundation",
+             "-framework", "Photos",
+             "-framework", "ApplicationServices",
+             "-framework", "CoreServices",
+             "-Wl,-sectcreate,__TEXT,__info_plist,server/macos/BluePillPhotoHelper-Info.plist",
+             "-o", helper_app/"Contents/MacOS/BluePillPhotoHelper",
+             "server/macos/BluePillPhotoHelper.m"
+      system "codesign", "-f", "-s", "-", "-i", "com.nertwork.bluepill.photo-helper", helper_app
+    end
   end
 
   def post_install
@@ -33,11 +51,17 @@ class Bluepill < Formula
       BluePill Cloud Setup (Default — Zero Port-Forwarding):
         1. bluepill-server login
            (Opens https://bluepill.app/portal to link your Mac to BluePill Cloud)
-        2. brew services start bluepill
-        3. Grant macOS Permissions (System Settings -> Privacy & Security):
+        2. bluepill-server setup-permissions
+           (Installs BluePillPhotoHelper.app from #{opt_libexec}/BluePillPhotoHelper.app into
+            /Library/Application Support/BluePill/ or ~/Library/Application Support/BluePill/
+            outside Homebrew's sandbox, and checks Full Disk Access, Photos access, and
+            unified Notes/Calendar Automation)
+        3. brew services start bluepill
+        4. Grant any remaining macOS Permissions (System Settings -> Privacy & Security):
            - Full Disk Access: allow Terminal / Homebrew Python (reads chat.db, Notes, Calendar, Photos)
-           - Automation -> Messages: allow Python / bluepill-server to control Messages.app (required for sending)
-        4. Verify everything is green:
+           - Photos: allow BluePillPhotoHelper.app Full Access (required for iCloud Photos deletion)
+           - Automation: allow BluePillPhotoHelper.app to control Notes.app and Calendar.app (and Python / bluepill-server for Messages.app)
+        5. Verify everything is green:
            bluepill-server doctor
 
       Cloud Managed Updates (BluePill Cloud Perk):
@@ -47,7 +71,8 @@ class Bluepill < Formula
           bluepill-server update --confirm
 
       Local-Only / iCloud Hub Preflight:
-        Verify Full Disk Access for Messages, Notes, Calendar, and Photos:
+        Verify Full Disk Access & macOS permissions:
+          bluepill-server setup-permissions --check-only
           bluepill-server preflight
         Check Cloud Relay status at any time:
           bluepill-server relay-status
@@ -67,7 +92,7 @@ class Bluepill < Formula
   end
 
   test do
-    assert_match "bluepill-server 1.2.19", shell_output("#{bin}/bluepill-server --version")
+    assert_match "bluepill-server 1.2.20", shell_output("#{bin}/bluepill-server --version")
     help_out = shell_output("#{bin}/bluepill-server --help")
     if help_out.include?("preflight")
       assert_match "\"status\":", shell_output("#{bin}/bluepill-server preflight --no-fix")
